@@ -14,7 +14,7 @@ import { isRateLimited } from "@/lib/rate-limit"
 import { generateResponse } from "@/lib/response"
 import { resend } from "@/lib/resend"
 import { getPlaylistTracks } from "@/lib/spotify"
-import { NEWSLETTER_NAME } from "@/lib/constants"
+import { NEWSLETTER_NAME, NEWSLETTER_SHORT_NAME } from "@/lib/constants"
 import { SubscribeSchema, UnsubscribeSchema } from "@/lib/validators"
 import { countSentNewsletters } from "@/resources/newsletters/queries"
 import { findLatestSentNewsletter } from "@/resources/subscribers/queries"
@@ -22,10 +22,14 @@ import { findLatestSentNewsletter } from "@/resources/subscribers/queries"
 export async function subscribe(payload: unknown) {
   try {
     const ip =
-      (await headers()).get("x-forwarded-for")?.split(",")[0].trim() ?? "unknown"
+      (await headers()).get("x-forwarded-for")?.split(",")[0].trim() ??
+      "unknown"
 
     if (isRateLimited(ip)) {
-      return generateResponse(null, "Too many requests. Please try again later.")
+      return generateResponse(
+        null,
+        "Too many requests. Please try again later.",
+      )
     }
 
     const { email } = parse(SubscribeSchema, payload)
@@ -47,19 +51,21 @@ export async function subscribe(payload: unknown) {
 
     if (!latest) {
       await resend.emails.send({
-        from: "Khurram <newsletter@khurramali.site>",
+        from: `${NEWSLETTER_SHORT_NAME} <newsletter@khurramali.site>`,
         to: [subscriber.email],
         subject: `Welcome to ${NEWSLETTER_NAME}`,
         react: WelcomeEmailTemplate(),
       })
     } else {
       const [tracks, issueNumber] = await Promise.all([
-        latest.tracks ? Promise.resolve(latest.tracks) : getPlaylistTracks(latest.spotifyPlaylistUrl),
+        latest.tracks
+          ? Promise.resolve(latest.tracks)
+          : getPlaylistTracks(latest.spotifyPlaylistUrl),
         countSentNewsletters(),
       ])
 
       await resend.emails.send({
-        from: "Khurram <newsletter@khurramali.site>",
+        from: `${NEWSLETTER_SHORT_NAME} <newsletter@khurramali.site>`,
         to: [subscriber.email],
         subject: latest.title
           ? `${NEWSLETTER_NAME} #${issueNumber} - ${latest.title}`
