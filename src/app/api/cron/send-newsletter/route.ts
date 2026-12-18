@@ -8,7 +8,7 @@ import { newsletters } from "@/lib/drizzle/schema"
 import { env } from "@/lib/env.server"
 import { resend } from "@/lib/resend"
 import { getPlaylistTracks } from "@/lib/spotify"
-import { NEWSLETTER_NAME } from "@/lib/constants"
+import { NEWSLETTER_NAME, NEWSLETTER_SHORT_NAME } from "@/lib/constants"
 import {
   countSentNewsletters,
   findOneUnsentNewsletter,
@@ -33,7 +33,7 @@ export async function GET(req: NextRequest) {
   if (!newsletter) {
     await resend.batch.send(
       recipients.map((recipient) => ({
-        from: "Khurram <newsletter@khurramali.site>",
+        from: `${NEWSLETTER_SHORT_NAME} <newsletter@khurramali.site>`,
         to: [recipient.email],
         subject: NEWSLETTER_NAME,
         react: NoNewsletterEmailTemplate(),
@@ -58,7 +58,7 @@ export async function GET(req: NextRequest) {
     recipients.map((recipient) => {
       const unsubscribeUrl = `${env.NEXT_PUBLIC_BASE_URL}/unsubscribe?token=${recipient.unsubscribeToken}`
       return {
-        from: "Khurram <newsletter@khurramali.site>",
+        from: `${NEWSLETTER_SHORT_NAME} <newsletter@khurramali.site>`,
         to: [recipient.email],
         subject,
         react: EmailTemplate({
